@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1e3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<title>Control de Arranque</title>
+<style>
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; background:#eef2f7; -webkit-text-size-adjust:100%; }
+  body { padding:10px; padding-bottom:30px; }
+
+  /* Cards */
+  .card { background:#fff; border-radius:16px; padding:16px; margin-bottom:14px; box-shadow:0 4px 12px rgba(0,0,0,0.08); }
+
+  /* Titles */
+  h1 { color:#1e3a5f; margin:0 0 8px 0; font-size:22px; font-weight:800; }
+  h2 { color:#1e3a5f; font-size:18px; margin:0 0 12px 0; font-weight:700; }
+  h3 { color:#1e3a5f; font-size:17px; margin:0 0 10px 0; font-weight:700; }
+  .subtitle { color:#666; font-size:13px; margin:0 0 12px 0; }
+  .nota { color:#777; font-size:12px; margin:6px 0 0 0; }
+
+  /* Labels */
+  label { display:block; margin:10px 0 4px; font-weight:700; color:#333; font-size:14px; }
+
+  /* Inputs - grandes y táctiles */
+  input, textarea, select {
+    width:100%; padding:14px; border:2px solid #d0d7de; border-radius:10px;
+    font-size:16px; background:#fff; color:#000;
+    -webkit-appearance:none; appearance:none;
+  }
+  input:focus, textarea:focus, select:focus { border-color:#007bff; outline:none; box-shadow:0 0 0 3px rgba(0,123,255,0.2); }
+  input::placeholder, textarea::placeholder { color:#999; }
+
+  /* Botones - GRANDES y táctiles */
+  button {
+    width:100%; padding:18px; margin-top:10px; border:none; border-radius:12px;
+    font-size:17px; font-weight:700; cursor:pointer; color:#fff;
+    transition: transform 0.1s, box-shadow 0.1s;
+    box-shadow:0 4px 0 rgba(0,0,0,0.15);
+    min-height:56px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  button:active { transform: translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,0.15); }
+  button:disabled { background:#ccc !important; box-shadow:none; cursor:not-allowed; }
+
+  .btn-new   { background:#6f42c1; font-size:18px; padding:20px; }
+  .btn-start { background:#fd7e14; font-size:18px; padding:22px; }
+  .btn-ok    { background:#28a745; font-size:18px; padding:22px; }
+  .btn-stop  { background:#dc3545; font-size:18px; padding:22px; }
+  .btn-save  { background:#007bff; font-size:17px; padding:18px; }
+  .btn-cancel{ background:#6c757d; font-size:14px; padding:14px; box-shadow:none; min-height:48px; }
+  .btn-export{ background:#17a2b8; font-size:16px; padding:16px; margin-bottom:8px; }
+  .btn-clear { background:#868e96; font-size:14px; padding:14px; box-shadow:none; }
+  .botones2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .botones2 button { font-size:16px; padding:22px 8px; }
+
+  /* Timer GIGANTE */
+  .timer-label { text-align:center; font-size:13px; font-weight:700; color:#555; margin-top:14px; text-transform:uppercase; letter-spacing:1px; }
+  .timer {
+    font-size:min(64px, 13vw); text-align:center;
+    font-family:'Courier New',monospace; font-weight:900;
+    color:#1e3a5f; margin:6px 0 8px;
+    background:#f8f9fa; padding:20px 8px; border-radius:12px;
+    border:3px solid #dee2e6;
+    letter-spacing:2px;
+    line-height:1;
+  }
+  .running .timer { color:#155724; border-color:#28a745; }
+  .ajuste .timer  { color:#856404; border-color:#ffc107; }
+  .total { text-align:center; font-size:15px; color:#444; }
+  .total b { font-family:'Courier New',monospace; font-size:17px; }
+
+  /* Status badge */
+  .status {
+    text-align:center; padding:12px; border-radius:10px; margin-bottom:12px;
+    font-weight:700; font-size:15px;
+    border:2px solid;
+  }
+  .status.idle    { background:#e9ecef; color:#555; border-color:#ced4da; }
+  .status.running { background:#d4edda; color:#155724; border-color:#28a745; }
+  .status.done    { background:#fff3cd; color:#856404; border-color:#ffc107; }
+
+  /* Crono cards */
+  .crono-card { border-left:6px solid #6f42c1; }
+  .crono-card.running { border-left-color:#28a745; background:#f8fff8; }
+  .crono-card.ajuste  { border-left-color:#ffc107; background:#fffdf5; }
+
+  .grid2 { display:grid; grid-template-columns:1fr; gap:4px; }
+  .datos { font-size:14px; color:#444; line-height:1.6; margin-bottom:10px; }
+  .datos strong { color:#1e3a5f; }
+  .indicacion-ult { background:#fff; border:2px dashed #ffc107; border-radius:10px; padding:10px 12px; font-size:15px; margin-bottom:6px; }
+
+  .rondas { list-style:none; padding:0; margin:10px 0 0; font-size:13px; }
+  .rondas li { padding:8px 10px; border-radius:8px; background:#f1f3f5; margin-bottom:6px; }
+  .rondas .rech { border-left:4px solid #dc3545; }
+  .rondas .lib  { border-left:4px solid #28a745; }
+
+  /* Badge */
+  .badge {
+    display:inline-block; padding:4px 12px; border-radius:20px;
+    font-size:12px; font-weight:700; margin-left:6px;
+    background:#6f42c1; color:#fff; vertical-align:middle;
+  }
+  .badge.verde    { background:#28a745; }
+  .badge.amarillo { background:#ffc107; color:#333; }
+
+  /* Estado de envío */
+  .sync { display:inline-block; padding:6px 12px; border-radius:20px; font-size:13px; font-weight:700; cursor:pointer; margin-bottom:6px; }
+  .sync.ok   { background:#d4edda; color:#155724; }
+  .sync.pend { background:#fff3cd; color:#856404; }
+  .sync.sin  { background:#f8d7da; color:#721c24; }
+
+  /* Tabla responsive */
+  .table-wrapper { overflow-x:auto; margin-top:10px; -webkit-overflow-scrolling:touch; }
+  .table-wrapper.ancha::after { content:"← Desliza →"; display:block; text-align:center; color:#999; font-size:11px; margin-top:4px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  .ancha table { min-width:900px; }
+  th, td { padding:10px 8px; border:1px solid #ddd; text-align:left; vertical-align:top; }
+  th { background:#1e3a5f; color:#fff; font-weight:700; position:sticky; top:0; }
+  td.num { text-align:right; font-family:'Courier New',monospace; white-space:nowrap; }
+  tr:nth-child(even) { background:#f8f9fa; }
+  .indicaciones { max-width:260px; font-size:12px; }
+  .empty { text-align:center; color:#888; padding:30px; font-style:italic; }
+
+  .hidden { display:none !important; }
+
+  /* Stats */
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .stat-box {
+    background:linear-gradient(135deg, #f8f9fa, #e9ecef);
+    padding:16px; border-radius:12px;
+    border-left:5px solid #007bff;
+    box-shadow:0 2px 4px rgba(0,0,0,0.05);
+  }
+  .stat-label { font-size:12px; color:#666; margin-bottom:4px; font-weight:600; }
+  .stat-value { font-size:22px; font-weight:800; color:#1e3a5f; word-break:break-word; }
+
+  details.card > summary { font-size:18px; font-weight:700; color:#1e3a5f; cursor:pointer; list-style:none; }
+  details.card > summary::-webkit-details-marker { display:none; }
+
+  /* Desktop */
+  @media (min-width: 768px) {
+    body { max-width:900px; margin:0 auto; padding:20px; }
+    .grid2 { grid-template-columns:1fr 1fr; gap:4px 12px; }
+    .timer { font-size:80px; }
+    h1 { font-size:28px; }
+    .stats-grid { grid-template-columns:repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>⏱️ Control de Arranque</h1>
+  <p class="subtitle">Tiempo de la inspectora para liberar el arranque de impresión</p>
+  <div id="sync" class="sync" onclick="enviarPendientes(true)"></div>
+  <button class="btn-new" onclick="nuevoArranque()">➕ NUEVO ARRANQUE</button>
+</div>
+
+<div id="cronometros"></div>
+
+<div class="card">
+  <h2>📈 Estadísticas</h2>
+  <select id="periodo" onchange="renderEstadisticas()">
+    <option value="hoy">Hoy</option>
+    <option value="7">Últimos 7 días</option>
+    <option value="30" selected>Últimos 30 días</option>
+    <option value="todo">Todo</option>
+  </select>
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-label">ARRANQUES LIBERADOS</div><div class="stat-value" id="kpiN">0</div></div>
+    <div class="stat-box"><div class="stat-label">PROMEDIO PARA LIBERAR</div><div class="stat-value" id="kpiTotal">00:00:00</div></div>
+    <div class="stat-box"><div class="stat-label">PROMEDIO REVISIÓN INSPECTORA</div><div class="stat-value" id="kpiRev">00:00:00</div></div>
+    <div class="stat-box"><div class="stat-label">LIBERADOS A LA 1ª</div><div class="stat-value" id="kpiPrimera">0%</div></div>
+  </div>
+  <div id="porInspectora"></div>
+  <div id="porMaquina"></div>
+  <p class="nota">Sólo con los registros de este teléfono. Los de todos los teléfonos están en la hoja de Google.</p>
+</div>
+
+<div class="card">
+  <h2>📊 Historial</h2>
+  <button class="btn-export" onclick="exportarArranques()">📥 DESCARGAR EXCEL (ARRANQUES)</button>
+  <button class="btn-export" onclick="exportarRondas()">📥 DESCARGAR EXCEL (RONDAS)</button>
+  <div class="table-wrapper ancha">
+    <table>
+      <thead>
+        <tr>
+          <th>Inicio</th><th>Máquina</th><th>OP</th><th>Inspectora</th><th>Operador</th>
+          <th>Rondas</th><th>Revisión</th><th>Ajuste</th><th>Total</th><th>Indicaciones</th><th>☁️</th>
+        </tr>
+      </thead>
+      <tbody id="tabla"></tbody>
+    </table>
+  </div>
+</div>
+
+<details class="card" id="config">
+  <summary>⚙️ Configuración</summary>
+  <label for="cfg-url">Dirección de la hoja de Google (termina en /exec)</label>
+  <input id="cfg-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+  <button class="btn-save" onclick="guardarConfig()">💾 GUARDAR DIRECCIÓN</button>
+  <button class="btn-export" onclick="probarConexion()">🔌 PROBAR CONEXIÓN</button>
+  <div id="viejos"></div>
+  <button class="btn-clear" onclick="borrarTodo()">🗑️ BORRAR HISTORIAL DE ESTE TELÉFONO</button>
+</details>
+
+<datalist id="lst-maquina"></datalist>
+<datalist id="lst-op"></datalist>
+<datalist id="lst-inspectora"></datalist>
+<datalist id="lst-operador"></datalist>
+
+<script>
+// Dirección de la implementación de Apps Script (termina en /exec).
+// Si se pone aquí, todos los teléfonos la toman sin configurar nada.
+const URL_HOJA_FIJA = 'https://script.google.com/macros/s/AKfycbzE6hUtwxwJ4FOiSFzBMsmDusb_hkVka7rPskpGqijUW47v8sx0MoPtx8xvztdfbGtq/exec';
+
+const K = { activos:'ca_activos', hist:'ca_historial', conf:'ca_conf', viejo:'arranques' };
+
+function leer(k, def) {
+  try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; }
+}
+function escribir(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); }
+  catch (e) { alert('⚠️ No se pudo guardar en el teléfono:\n' + e.message); }
+}
+
+let activos   = leer(K.activos, []);  // arranques en curso (sobreviven a recargar o bloquear el teléfono)
+let historial = leer(K.hist, []);     // arranques liberados
+let conf      = leer(K.conf, {});
+
+function urlHoja() { return (conf.url || URL_HOJA_FIJA || '').trim(); }
+// Si la página la sirve el propio Apps Script (la dirección /exec), se manda con google.script.run;
+// abierta desde otro lado (Netlify, el disco), por fetch a URL_HOJA_FIJA.
+const EN_APPS_SCRIPT = !!(window.google && google.script && google.script.run);
+function hayHoja() { return EN_APPS_SCRIPT || !!urlHoja(); }
+function llamarScript(funcion, dato) {
+  return new Promise((ok, mal) => google.script.run.withSuccessHandler(ok).withFailureHandler(mal)[funcion](dato));
+}
+function guardarActivos() { escribir(K.activos, activos); }
+function guardarHist() { escribir(K.hist, historial); }
+function buscar(id) { return activos.find(a => a.id === id); }
+function nuevoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+
+function formatear(ms) {
+  const s = Math.max(0, Math.floor((ms || 0) / 1000));
+  const h = String(Math.floor(s/3600)).padStart(2,'0');
+  const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+  const seg = String(s%60).padStart(2,'0');
+  return `${h}:${m}:${seg}`;
+}
+function fechaCorta(ms) {
+  return new Date(ms).toLocaleString('es-MX', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+function fechaCsv(ms) {
+  const d = new Date(ms), p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+// ---------- Arranques en curso ----------
+// fase: 'captura' (datos) → 'revision' (inspectora revisa la muestra) → 'ajuste' (rechazada, operador ajusta) → 'revision' ...
+// panel: null | 'rechazo' | 'liberar'. Al abrir el panel se congela el tiempo de revisión en "pausa".
+
+function nuevoArranque() {
+  const a = { id:nuevoId(), maquina:'', op:'', inspectora:conf.inspectora || '', operador:'',
+              fase:'captura', rondas:[], desde:null, panel:null, pausa:null, nota:'' };
+  activos.unshift(a);
+  guardarActivos();
+  renderActivos();
+  document.getElementById('crono-' + a.id).scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function campo(id, k, v) {
+  const a = buscar(id);
+  if (!a) return;
+  a[k] = v;
+  guardarActivos();
+}
+
+// Al escribir una OP que ya se arrancó antes, propone su máquina.
+function sugerirMaquina(id) {
+  const a = buscar(id);
+  if (!a || a.maquina.trim()) return;
+  const op = a.op.trim().toLowerCase();
+  const prev = historial.slice().reverse().find(r => r.op.toLowerCase() === op);
+  if (prev) {
+    a.maquina = prev.maquina;
+    guardarActivos();
+    document.getElementById('maq-' + id).value = prev.maquina;
+  }
+}
+
+function entregar(id) {
+  const a = buscar(id);
+  if (!a) return;
+  if (a.fase === 'captura') {
+    ['maquina','op','inspectora','operador'].forEach(k => a[k] = (a[k] || '').trim());
+    const faltan = [['maquina','Máquina'],['op','OP'],['inspectora','Inspectora'],['operador','Operador']]
+      .filter(([k]) => !a[k]).map(([, n]) => n);
+    if (faltan.length) { alert('⚠️ Falta capturar: ' + faltan.join(', ')); return; }
+    const dup = activos.find(x => x !== a && x.fase !== 'captura' && x.op.toLowerCase() === a.op.toLowerCase());
+    if (dup && !confirm(`⚠️ La OP ${a.op} ya tiene un arranque en curso.\n¿Iniciar otro de todos modos?`)) return;
+    conf.inspectora = a.inspectora;
+    escribir(K.conf, conf);
+  }
+  const ahora = Date.now();
+  a.rondas.push({
+    n: a.rondas.length + 1, entrega: ahora, dictamen: null, resultado: null, indicacion: '',
+    ajusteSeg: a.fase === 'ajuste' ? Math.round((ahora - a.desde) / 1000) : null
+  });
+  a.fase = 'revision'; a.desde = ahora; a.panel = null; a.pausa = null; a.nota = '';
+  guardarActivos();
+  renderActivos();
+  pedirPantallaEncendida();
+}
+
+function abrirDictamen(id, tipo) {
+  const a = buscar(id);
+  if (!a) return;
+  a.panel = tipo; a.pausa = Date.now(); a.nota = '';
+  guardarActivos();
+  renderActivos();
+  const t = document.getElementById('nota-' + id);
+  if (t) t.focus();
+}
+
+function volver(id) {
+  const a = buscar(id);
+  if (!a) return;
+  a.panel = null; a.pausa = null; a.nota = '';
+  guardarActivos();
+  renderActivos();
+}
+
+function confirmarRechazo(id) {
+  const a = buscar(id);
+  if (!a) return;
+  const nota = (a.nota || '').trim();
+  if (!nota) { alert('⚠️ Escribe la indicación que se le dio al operador.'); return; }
+  const r = a.rondas[a.rondas.length - 1];
+  r.dictamen = a.pausa; r.resultado = 'Rechazada'; r.indicacion = nota;
+  a.fase = 'ajuste'; a.desde = a.pausa; a.panel = null; a.pausa = null; a.nota = '';
+  guardarActivos();
+  renderActivos();
+}
+
+function confirmarLiberacion(id) {
+  const a = buscar(id);
+  if (!a) return;
+  const obs = (a.nota || '').trim();
+  const r = a.rondas[a.rondas.length - 1];
+  r.dictamen = a.pausa; r.resultado = 'Liberada'; r.indicacion = obs;
+
+  const rondas = a.rondas.map(x => ({ ...x, revisionSeg: Math.round((x.dictamen - x.entrega) / 1000) }));
+  const reg = {
+    id: a.id, maquina: a.maquina, op: a.op, inspectora: a.inspectora, operador: a.operador,
+    inicio: rondas[0].entrega, liberacion: r.dictamen, rondas,
+    totalSeg: Math.round((r.dictamen - rondas[0].entrega) / 1000),
+    revisionSeg: rondas.reduce((s, x) => s + x.revisionSeg, 0),
+    ajusteSeg: rondas.reduce((s, x) => s + (x.ajusteSeg || 0), 0),
+    observacion: obs, enviado: false
+  };
+  historial.push(reg);
+  guardarHist();
+  activos = activos.filter(x => x.id !== id);
+  guardarActivos();
+  renderTodo();
+  enviarPendientes(false);
+  alert(`✅ LIBERADO\n\nOP: ${reg.op}\nMáquina: ${reg.maquina}\nRondas: ${rondas.length}\nRevisión inspectora: ${formatear(reg.revisionSeg*1000)}\nTotal para liberar: ${formatear(reg.totalSeg*1000)}`);
+}
+
+function cancelar(id) {
+  const a = buscar(id);
+  if (!a) return;
+  const conDatos = a.fase !== 'captura' || a.maquina || a.op || a.operador;
+  if (conDatos && !confirm('⚠️ ¿Cancelar este arranque?\nSe pierde lo que se lleva medido.')) return;
+  activos = activos.filter(x => x.id !== id);
+  guardarActivos();
+  renderActivos();
+}
+
+// ---------- Pintar ----------
+
+function htmlRondas(a) {
+  const hechas = a.rondas.filter(r => r.dictamen);
+  if (!hechas.length) return '';
+  return '<ul class="rondas">' + hechas.map(r => `
+    <li class="${r.resultado === 'Liberada' ? 'lib' : 'rech'}">
+      <strong>Ronda ${r.n}</strong> · ${r.resultado === 'Liberada' ? '✅' : '❌'} ${esc(r.resultado)}
+      · revisión ${formatear(r.dictamen - r.entrega)}${r.ajusteSeg != null ? ' · ajuste previo ' + formatear(r.ajusteSeg*1000) : ''}
+      ${r.indicacion ? '<br>' + esc(r.indicacion) : ''}
+    </li>`).join('') + '</ul>';
+}
+
+function htmlCard(a) {
+  const id = a.id;
+  if (a.fase === 'captura') {
+    const inp = (k, pref, lbl, ph, extra) => `
+      <div><label for="${pref}-${id}">${lbl}</label>
+      <input id="${pref}-${id}" list="lst-${k}" value="${esc(a[k])}" placeholder="${ph}" autocomplete="off"
+             oninput="campo('${id}','${k}',this.value)" ${extra || ''}></div>`;
+    return `
+      <div class="card crono-card" id="crono-${id}">
+        <h3>🔹 NUEVO ARRANQUE <span class="badge">CAPTURA</span></h3>
+        <div class="status idle">Captura los datos y espera la muestra</div>
+        <div class="grid2">
+          ${inp('op', 'op', 'OP', 'Ej. OP-2026-0451', `onchange="sugerirMaquina('${id}')"`)}
+          ${inp('maquina', 'maq', 'Máquina', 'Ej. Flexo 2')}
+          ${inp('inspectora', 'ins', 'Inspectora', 'Nombre')}
+          ${inp('operador', 'ope', 'Operador', 'Nombre')}
+        </div>
+        <button class="btn-start" onclick="entregar('${id}')">📦 MUESTRA ENTREGADA — INICIAR</button>
+        <button class="btn-cancel" onclick="cancelar('${id}')">✖️ Cancelar</button>
+      </div>`;
+  }
+
+  const n = a.rondas.length;
+  const datos = `
+    <div class="datos"><strong>Máquina:</strong> ${esc(a.maquina)}<br>
+      <strong>Inspectora:</strong> ${esc(a.inspectora)} · <strong>Operador:</strong> ${esc(a.operador)}</div>`;
+  const total = `<div class="total">Total del arranque: <b id="total-${id}">${formatear((a.pausa || Date.now()) - a.rondas[0].entrega)}</b></div>`;
+  const cancelarBtn = `<button class="btn-cancel" onclick="cancelar('${id}')">✖️ Cancelar arranque</button>`;
+
+  if (a.fase === 'revision') {
+    let acciones;
+    if (a.panel === 'rechazo') {
+      acciones = `
+        <label for="nota-${id}">Indicación al operador (obligatoria):</label>
+        <textarea id="nota-${id}" rows="3" placeholder="Ej. Ajustar registro, corregir tono..." oninput="campo('${id}','nota',this.value)">${esc(a.nota)}</textarea>
+        <button class="btn-stop" onclick="confirmarRechazo('${id}')">💾 GUARDAR RECHAZO</button>
+        <button class="btn-cancel" onclick="volver('${id}')">↩️ Volver</button>`;
+    } else if (a.panel === 'liberar') {
+      acciones = `
+        <label for="nota-${id}">Observación (opcional):</label>
+        <textarea id="nota-${id}" rows="2" oninput="campo('${id}','nota',this.value)">${esc(a.nota)}</textarea>
+        <button class="btn-ok" onclick="confirmarLiberacion('${id}')">✅ CONFIRMAR LIBERACIÓN</button>
+        <button class="btn-cancel" onclick="volver('${id}')">↩️ Volver</button>`;
+    } else {
+      acciones = `
+        <div class="botones2">
+          <button class="btn-ok" onclick="abrirDictamen('${id}','liberar')">✅ LIBERAR</button>
+          <button class="btn-stop" onclick="abrirDictamen('${id}','rechazo')">❌ RECHAZAR</button>
+        </div>`;
+    }
+    return `
+      <div class="card crono-card running" id="crono-${id}">
+        <h3>🔍 ${esc(a.op)} <span class="badge verde">RONDA ${n}</span></h3>
+        ${datos}
+        <div class="status running">${a.panel ? '⏸️ Tiempo detenido — confirma el dictamen' : '⏱️ Inspectora revisando la muestra'}</div>
+        <div class="timer-label">Tiempo de revisión</div>
+        <div class="timer" id="timer-${id}">${formatear((a.pausa || Date.now()) - a.desde)}</div>
+        ${total}
+        ${acciones}
+        ${htmlRondas(a)}
+        ${cancelarBtn}
+      </div>`;
+  }
+
+  // ajuste
+  const ult = a.rondas[n - 1];
+  return `
+    <div class="card crono-card ajuste" id="crono-${id}">
+      <h3>🔧 ${esc(a.op)} <span class="badge amarillo">RECHAZO ${n}</span></h3>
+      ${datos}
+      <div class="status done">Operador ajustando — espera la nueva muestra</div>
+      <div class="indicacion-ult"><strong>Indicación:</strong> ${esc(ult.indicacion)}</div>
+      <div class="timer-label">Tiempo de ajuste del operador</div>
+      <div class="timer" id="timer-${id}">${formatear(Date.now() - a.desde)}</div>
+      ${total}
+      <button class="btn-start" onclick="entregar('${id}')">📦 NUEVA MUESTRA ENTREGADA</button>
+      ${htmlRondas(a)}
+      ${cancelarBtn}
+    </div>`;
+}
+
+function renderActivos() {
+  document.getElementById('cronometros').innerHTML = activos.map(htmlCard).join('');
+  if (!activos.some(a => a.fase !== 'captura')) soltarPantalla();
+}
+
+function tick() {
+  const ahora = Date.now();
+  activos.forEach(a => {
+    if (a.fase === 'captura') return;
+    const t = document.getElementById('timer-' + a.id);
+    const tot = document.getElementById('total-' + a.id);
+    if (t) t.textContent = formatear((a.pausa || ahora) - a.desde);
+    if (tot) tot.textContent = formatear((a.pausa || ahora) - a.rondas[0].entrega);
+  });
+}
+
+function renderListas() {
+  const llenar = (lid, valores) => {
+    const unicos = [...new Set(valores.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es'));
+    document.getElementById(lid).innerHTML = unicos.map(v => `<option value="${esc(v)}">`).join('');
+  };
+  llenar('lst-maquina',    historial.map(r => r.maquina));
+  llenar('lst-op',         historial.map(r => r.op));
+  llenar('lst-inspectora', historial.map(r => r.inspectora));
+  llenar('lst-operador',   historial.map(r => r.operador));
+}
+
+function renderTabla() {
+  const tbody = document.getElementById('tabla');
+  if (historial.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11" class="empty">Sin registros aún</td></tr>';
+    return;
+  }
+  tbody.innerHTML = historial.slice(-200).reverse().map(r => `<tr>
+      <td>${fechaCorta(r.inicio)}</td>
+      <td>${esc(r.maquina)}</td>
+      <td>${esc(r.op)}</td>
+      <td>${esc(r.inspectora)}</td>
+      <td>${esc(r.operador)}</td>
+      <td class="num">${r.rondas.length}</td>
+      <td class="num">${formatear(r.revisionSeg*1000)}</td>
+      <td class="num">${formatear(r.ajusteSeg*1000)}</td>
+      <td class="num"><strong>${formatear(r.totalSeg*1000)}</strong></td>
+      <td class="indicaciones">${r.rondas.filter(x => x.indicacion).map(x => `R${x.n}: ${esc(x.indicacion)}`).join('<br>') || '-'}</td>
+      <td title="${r.enviado ? 'Enviado a la hoja' : 'Pendiente de enviar'}">${r.enviado ? '✅' : '⏳'}</td>
+    </tr>`).join('');
+}
+
+function resumen(lista) {
+  const n = lista.length;
+  const prom = k => n ? lista.reduce((s, r) => s + r[k], 0) / n : 0;
+  return {
+    n,
+    total: prom('totalSeg'),
+    rev: prom('revisionSeg'),
+    rondas: n ? lista.reduce((s, r) => s + r.rondas.length, 0) / n : 0,
+    primera: n ? Math.round(100 * lista.filter(r => r.rondas.length === 1).length / n) : 0
+  };
+}
+
+function tablaGrupo(titulo, campoGrupo, lista) {
+  const grupos = {};
+  lista.forEach(r => (grupos[r[campoGrupo]] = grupos[r[campoGrupo]] || []).push(r));
+  const filas = Object.entries(grupos).map(([k, l]) => [k, resumen(l)]).sort((x, y) => y[1].n - x[1].n);
+  if (!filas.length) return '';
+  return `
+    <h3 style="margin-top:18px;">${titulo}</h3>
+    <div class="table-wrapper"><table>
+      <thead><tr><th></th><th>Arranques</th><th>Prom. revisión</th><th>Prom. total</th><th>Rondas</th><th>A la 1ª</th></tr></thead>
+      <tbody>${filas.map(([k, s]) => `<tr>
+        <td>${esc(k)}</td><td class="num">${s.n}</td>
+        <td class="num">${formatear(s.rev*1000)}</td><td class="num">${formatear(s.total*1000)}</td>
+        <td class="num">${s.rondas.toFixed(1)}</td><td class="num">${s.primera}%</td></tr>`).join('')}
+      </tbody></table></div>`;
+}
+
+function renderEstadisticas() {
+  const p = document.getElementById('periodo').value;
+  let desde = 0;
+  if (p === 'hoy') { const d = new Date(); d.setHours(0,0,0,0); desde = d.getTime(); }
+  else if (p !== 'todo') desde = Date.now() - Number(p) * 86400000;
+  const lista = historial.filter(r => r.inicio >= desde);
+  const s = resumen(lista);
+  document.getElementById('kpiN').textContent = s.n;
+  document.getElementById('kpiTotal').textContent = formatear(s.total*1000);
+  document.getElementById('kpiRev').textContent = formatear(s.rev*1000);
+  document.getElementById('kpiPrimera').textContent = s.primera + '%';
+  document.getElementById('porInspectora').innerHTML = tablaGrupo('👩‍🔬 Por inspectora', 'inspectora', lista);
+  document.getElementById('porMaquina').innerHTML    = tablaGrupo('🖨️ Por máquina', 'maquina', lista);
+}
+
+function renderSync() {
+  const el = document.getElementById('sync');
+  const pend = historial.filter(r => !r.enviado).length;
+  if (!hayHoja()) {
+    el.className = 'sync sin';
+    el.textContent = pend ? `⚠️ Sin hoja de Google · ${pend} sin enviar` : '⚠️ Sin hoja de Google (ver Configuración)';
+  } else if (enviando) {
+    el.className = 'sync pend'; el.textContent = '☁️ Enviando...';
+  } else if (pend) {
+    el.className = 'sync pend'; el.textContent = `⏳ ${pend} por enviar · toca para reintentar`;
+  } else {
+    el.className = 'sync ok'; el.textContent = '☁️ Todo enviado a la hoja';
+  }
+}
+
+function renderViejos() {
+  const viejos = leer(K.viejo, []);
+  document.getElementById('viejos').innerHTML = viejos.length ? `
+    <p class="nota">Hay ${viejos.length} registros de la versión anterior de la app en este teléfono.</p>
+    <button class="btn-export" onclick="exportarViejos()">📥 DESCARGAR REGISTROS ANTERIORES</button>` : '';
+}
+
+function renderTodo() {
+  renderActivos(); renderListas(); renderTabla(); renderEstadisticas(); renderSync();
+}
+
+// ---------- Envío a la hoja de Google ----------
+
+let enviando = false;
+
+function paraHoja(r) {
+  return {
+    id: r.id, maquina: r.maquina, op: r.op, inspectora: r.inspectora, operador: r.operador,
+    inicio: r.inicio, liberacion: r.liberacion, totalSeg: r.totalSeg, revisionSeg: r.revisionSeg,
+    ajusteSeg: r.ajusteSeg, observacion: r.observacion,
+    rondas: r.rondas.map(x => ({ n: x.n, entrega: x.entrega, dictamen: x.dictamen, resultado: x.resultado,
+                                 revisionSeg: x.revisionSeg, ajusteSeg: x.ajusteSeg, indicacion: x.indicacion }))
+  };
+}
+
+function mandarPorFetch(datos) {
+  // text/plain evita la consulta previa (CORS) que Apps Script no contesta.
+  return fetch(urlHoja(), { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+                            body: JSON.stringify(datos) }).then(r => r.json());
+}
+
+// Si la hoja no contesta en 30 s se da por fallido y se reintenta después (antes se quedaba en "Enviando..." para siempre).
+// Si la respuesta llega tarde no se duplica: la hoja revisa el ID.
+function conTiempo(promesa) {
+  return Promise.race([promesa, new Promise((_, mal) => setTimeout(() => mal(new Error('la hoja no contestó a tiempo')), 30000))]);
+}
+
+async function enviarPendientes(manual) {
+  const pend = historial.filter(r => !r.enviado);
+  if (!hayHoja()) {
+    if (manual) { alert('⚠️ Falta la dirección de la hoja de Google.\nPonla en ⚙️ Configuración (abajo).'); document.getElementById('config').open = true; }
+    return;
+  }
+  if (enviando) return;
+  if (!pend.length) { if (manual) alert('✅ No hay nada pendiente de enviar.'); return; }
+  enviando = true;
+  renderSync();
+  try {
+    const datos = { arranques: pend.map(paraHoja) };
+    // Primero por fetch (no depende de la sesión de la página). google.script.run sólo de respaldo: deja de
+    // contestar cuando la página lleva horas abierta o el teléfono se durmió, y los arranques se quedaban sin enviar.
+    let res;
+    try {
+      res = await conTiempo(mandarPorFetch(datos));
+    } catch (e) {
+      if (!EN_APPS_SCRIPT) throw e;
+      res = await conTiempo(llamarScript('recibirArranques', datos));
+    }
+    if (!res.ok) throw new Error(res.error || 'respuesta no válida');
+    const recibidos = new Set(res.recibidos || []);
+    historial.forEach(r => { if (recibidos.has(r.id)) r.enviado = true; });
+    guardarHist();
+    if (manual) alert(`✅ Enviados ${recibidos.size} arranques a la hoja.`);
+  } catch (e) {
+    if (manual) alert('⚠️ No se pudo enviar: ' + e.message + '\n\nSe queda guardado en el teléfono y se reintenta solo.');
+  } finally {
+    enviando = false;
+    renderSync();
+    renderTabla();
+  }
+}
+
+function guardarConfig() {
+  const url = document.getElementById('cfg-url').value.trim();
+  if (url && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) {
+    alert('⚠️ La dirección debe empezar con https://script.google.com/ y terminar en /exec');
+    return;
+  }
+  conf.url = url;
+  escribir(K.conf, conf);
+  renderSync();
+  alert(url ? '✅ Dirección guardada.' : 'Dirección borrada.');
+  enviarPendientes(false);
+}
+
+async function probarConexion() {
+  const url = document.getElementById('cfg-url').value.trim() || urlHoja();
+  if (!EN_APPS_SCRIPT && !url) { alert('⚠️ Primero escribe la dirección.'); return; }
+  try {
+    const res = EN_APPS_SCRIPT ? await llamarScript('ping') : await (await fetch(url + '?ping=1')).json();
+    alert(res.ok ? '✅ Conexión correcta con la hoja.' : '⚠️ La hoja contestó con error: ' + res.error);
+  } catch (e) {
+    alert('⚠️ No hubo conexión: ' + e.message + '\n\nRevisa la dirección y que la implementación sea para "Cualquier persona".');
+  }
+}
+
+// ---------- Excel (CSV) ----------
+
+function celdaCsv(v) {
+  v = v == null ? '' : String(v);
+  return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+function descargarCsv(nombre, filas) {
+  const csv = filas.map(f => f.map(celdaCsv).join(',')).join('\r\n');
+  const blob = new Blob(['﻿' + csv], { type:'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `${nombre}_${fechaCsv(Date.now()).slice(0,10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function exportarArranques() {
+  if (!historial.length) { alert('No hay registros.'); return; }
+  const filas = [['Inicio','Liberación','Máquina','OP','Inspectora','Operador','Rondas','Rechazos',
+                  'Revisión inspectora','Revisión (seg)','Ajuste operador','Ajuste (seg)','Total para liberar','Total (seg)','Observación']];
+  historial.forEach(r => filas.push([
+    fechaCsv(r.inicio), fechaCsv(r.liberacion), r.maquina, r.op, r.inspectora, r.operador,
+    r.rondas.length, r.rondas.length - 1,
+    formatear(r.revisionSeg*1000), r.revisionSeg, formatear(r.ajusteSeg*1000), r.ajusteSeg,
+    formatear(r.totalSeg*1000), r.totalSeg, r.observacion
+  ]));
+  descargarCsv('arranques', filas);
+}
+
+function exportarRondas() {
+  if (!historial.length) { alert('No hay registros.'); return; }
+  const filas = [['Máquina','OP','Inspectora','Operador','Ronda','Entrega muestra','Dictamen','Resultado',
+                  'Revisión','Revisión (seg)','Ajuste previo','Ajuste previo (seg)','Indicación']];
+  historial.forEach(r => r.rondas.forEach(x => filas.push([
+    r.maquina, r.op, r.inspectora, r.operador, x.n, fechaCsv(x.entrega), fechaCsv(x.dictamen), x.resultado,
+    formatear(x.revisionSeg*1000), x.revisionSeg,
+    x.ajusteSeg != null ? formatear(x.ajusteSeg*1000) : '', x.ajusteSeg != null ? x.ajusteSeg : '', x.indicacion
+  ])));
+  descargarCsv('arranques_rondas', filas);
+}
+
+function exportarViejos() {
+  const viejos = leer(K.viejo, []);
+  const filas = [['OP','Máquina','Inspectora','Operador','Indicación','Fecha','Tiempo','Segundos']];
+  viejos.forEach(r => filas.push([r.op, r.maquina, r.inspectora, r.operador, r.indicacion, r.fecha, r.tiempo, r.segundos]));
+  descargarCsv('arranques_version_anterior', filas);
+}
+
+function borrarTodo() {
+  const pend = historial.filter(r => !r.enviado).length;
+  const aviso = pend
+    ? `⚠️ Hay ${pend} arranques que NO se han enviado a la hoja y se perderían.\n¿Borrar TODO el historial de este teléfono?`
+    : '⚠️ ¿Borrar el historial de este teléfono?\n(Lo enviado sigue en la hoja de Google.)';
+  if (!confirm(aviso)) return;
+  historial = [];
+  guardarHist();
+  renderTodo();
+}
+
+// ---------- Pantalla encendida mientras hay cronómetros ----------
+
+let wakeLock = null;
+async function pedirPantallaEncendida() {
+  if (!('wakeLock' in navigator) || wakeLock || !activos.some(a => a.fase !== 'captura')) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (e) { /* el navegador no lo permite; el tiempo se mide igual */ }
+}
+function soltarPantalla() {
+  if (wakeLock) { wakeLock.release(); wakeLock = null; }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { tick(); pedirPantallaEncendida(); enviarPendientes(false); }
+});
+window.addEventListener('online', () => enviarPendientes(false));
+
+document.getElementById('cfg-url').value = conf.url || URL_HOJA_FIJA;
+renderTodo();
+renderViejos();
+pedirPantallaEncendida();
+setInterval(tick, 500);
+setInterval(() => enviarPendientes(false), 120000);
+enviarPendientes(false);
+
+// ---------- Abrir sin internet ----------
+// Publicada en su propio sitio (GitHub Pages), el teléfono guarda la página (sw.js) y la abre aunque no haya señal.
+// Servida por Apps Script no aplica: Google no lo permite.
+if (!EN_APPS_SCRIPT && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
